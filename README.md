@@ -98,6 +98,18 @@ current config to an **existing** machine (e.g. after editing it), run:
 You still log in to Claude once per VM on the first `claude` run; the config and
 plugins above are applied regardless of login.
 
+## Locale (UTF-8)
+
+Each machine is set to the `en_US.UTF-8` locale as the system default, so tmux,
+Claude, and other tools render Unicode glyphs correctly. OrbStack VMs normally
+inherit the host Mac's locale, but this bakes it in explicitly so it holds even
+when the host environment doesn't carry `LANG`. To (re)apply it to an existing
+machine:
+
+```bash
+./setup-locale.sh <machine>     # idempotent; safe to re-run
+```
+
 ## Shell (zsh + Oh My Zsh)
 
 Each machine gets `zsh` with [Oh My Zsh](https://ohmyz.sh/) installed (default
@@ -209,5 +221,5 @@ publicly.
   a `provisioning`/`error` card has a **View provisioning log** toggle showing the
   full captured output. To finish a partial machine, re-run the matching
   idempotent script against it — any of:
-  `apply-claude-config.sh`, `setup-shell.sh`, `setup-tmux.sh`, `setup-git.sh`,
-  `setup-github.sh`, `setup-tsweb.sh` (e.g. `./setup-git.sh <machine>`).
+  `apply-claude-config.sh`, `setup-locale.sh`, `setup-shell.sh`, `setup-tmux.sh`,
+  `setup-git.sh`, `setup-github.sh`, `setup-tsweb.sh` (e.g. `./setup-git.sh <machine>`).

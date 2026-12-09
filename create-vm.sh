@@ -146,6 +146,7 @@ step_claude() {
 }
 
 phase "Installing git and build tools"           step_tooling
+phase "Setting the UTF-8 locale"                 "$SCRIPT_DIR/setup-locale.sh" "$NAME"
 phase "Installing Node (LTS) via nvm"            step_node
 phase "Installing Claude Code"                   step_claude
 phase "Applying Claude config + plugins"         "$SCRIPT_DIR/apply-claude-config.sh" "$NAME"
