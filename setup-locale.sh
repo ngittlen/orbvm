@@ -32,9 +32,22 @@ fi
 if ! locale -a 2>/dev/null | grep -qiE '^en_US\.utf-?8$'; then
   locale-gen en_US.UTF-8 >/dev/null
 fi
-# Set it as the system default (writes /etc/default/locale, read by PAM on login
-# for SSH sessions). Leave LC_ALL unset so individual sessions can still override.
+# Set it as the system default (writes /etc/default/locale, read by PAM on login).
 update-locale LANG=en_US.UTF-8
+
+# PAM-based login reads /etc/default/locale, but Tailscale SSH does NOT run
+# pam_env, so SSH sessions would otherwise land in the C/ASCII locale — which
+# makes tmux render Unicode (its window-name glyphs) as underscores. Export LANG
+# from shell drop-ins that every shell reads regardless of PAM:
+#   - /etc/profile.d for sh/bash login shells
+#   - /etc/zsh/zshenv for zsh (sourced by every zsh; zsh is the default shell)
+cat > /etc/profile.d/00-locale.sh <<'SH'
+export LANG=en_US.UTF-8
+SH
+mkdir -p /etc/zsh
+if ! grep -qs 'LANG=en_US.UTF-8' /etc/zsh/zshenv 2>/dev/null; then
+  printf 'export LANG=en_US.UTF-8\n' >> /etc/zsh/zshenv
+fi
 EOF
 
 # Show the effective locale for a fresh login shell as confirmation.
