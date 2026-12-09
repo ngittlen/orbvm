@@ -12,9 +12,12 @@
 # the final summary (and the dashboard log) names exactly which step failed.
 #
 # Prereqs (one-time):
-#   1. A reusable + ephemeral Tailscale auth key in ~/.config/orbvm/authkey
+#   1. A reusable, NON-ephemeral Tailscale auth key in ~/.config/orbvm/authkey
 #      (chmod 600) or exported as TS_AUTHKEY. Generate at:
 #      https://login.tailscale.com/admin/settings/keys
+#      Do NOT use an ephemeral key: ephemeral nodes are deleted from the tailnet
+#      as soon as they go offline, so a VM restart logs them out for good.
+#      delete-vm.sh already runs `tailscale logout` to drop a node on teardown.
 #   2. HTTPS certificates enabled for your tailnet (admin console -> DNS).
 #
 set -euo pipefail
@@ -58,7 +61,7 @@ if [ -z "$KEY" ] && [ -f "$AUTHKEY_FILE" ]; then
 fi
 [ -n "$KEY" ] || err "no Tailscale auth key found.
   Set TS_AUTHKEY or write a key to $AUTHKEY_FILE (chmod 600).
-  Generate a reusable + ephemeral key: https://login.tailscale.com/admin/settings/keys"
+  Generate a reusable, NON-ephemeral key: https://login.tailscale.com/admin/settings/keys"
 
 # Discover the tailnet MagicDNS suffix (e.g. tail1234.ts.net) for the final URL.
 TSNET="$(tailscale status --json 2>/dev/null \

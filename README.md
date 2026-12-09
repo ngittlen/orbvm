@@ -7,9 +7,8 @@ Zsh + tmux** preinstalled, and can serve test sites privately over HTTPS.
 
 ## One-time setup
 
-1. **Tailscale auth key.** Generate a **reusable + ephemeral** key at
-   <https://login.tailscale.com/admin/settings/keys>. Ephemeral means a
-   deleted/stopped VM drops off your tailnet automatically. Store it:
+1. **Tailscale auth key.** Generate a **reusable, non-ephemeral** key at
+   <https://login.tailscale.com/admin/settings/keys>. Store it:
 
    ```bash
    mkdir -p ~/.config/orbvm
@@ -18,6 +17,14 @@ Zsh + tmux** preinstalled, and can serve test sites privately over HTTPS.
    ```
 
    (Or export `TS_AUTHKEY` in your shell instead of using the file.)
+
+   > ⚠️ **Do not use an ephemeral key.** Ephemeral nodes are deleted from the
+   > tailnet the moment they go offline, so simply *restarting* a VM logs it out
+   > permanently (`NeedsLogin`), which also breaks MagicDNS and makes the VM look
+   > like it has no internet. Teardown is handled explicitly by `delete-vm.sh`
+   > (it runs `tailscale logout`), so ephemeral buys you nothing here. Consider
+   > disabling key expiry on these nodes so they don't drop off later either. If
+   > a VM does end up logged out, recover it with `./reauth-tailscale.sh`.
 
 2. **Enable HTTPS certificates** for your tailnet: admin console → **DNS** →
    *Enable HTTPS*. Required so `tsweb` can serve preview URLs over HTTPS.
@@ -211,6 +218,12 @@ publicly.
   in the admin console allowing your user to its own devices.
 - **Userspace networking fallback.** If a VM has no `/dev/net/tun`, `create-vm.sh`
   brings Tailscale up in userspace mode automatically. SSH and `serve` still work.
+- **VM "has no internet" / can't reach APIs after a restart.** Check
+  `sudo tailscale status` in the VM — if it says `NeedsLogin`, the node was logged
+  out (classic symptom of an **ephemeral** auth key: the node is reaped when the VM
+  goes offline, which also kills MagicDNS so DNS/HTTPS fail). Recover with
+  `./reauth-tailscale.sh [machine ...]` (uses the key in `~/.config/orbvm/authkey`),
+  and switch to a non-ephemeral key so it doesn't recur (see One-time setup).
 - **Claude login.** Each VM is a separate machine, so you log in to Claude once
   per VM on the first `claude` run.
 - **Multiple VMs.** Just run `create-vm.sh` again with a different name; each gets
