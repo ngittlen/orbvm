@@ -190,6 +190,24 @@ behind `tailscale serve`, printing a URL like
 device. Ctrl-C stops the server and removes the serve. Run it on a different
 port with `PORT=9000 ./start-dashboard.sh`.
 
+### Auto-start on login (launchd)
+
+To keep the dashboard running across logins and reboots (so the serve URL is
+always up), install the macOS LaunchAgent:
+
+```bash
+./launchd/install.sh            # symlinks the plist into ~/Library/LaunchAgents and loads it
+```
+
+It runs `start-dashboard.sh` at login and restarts it if it exits (logs to
+`~/Library/Logs/orbvm-dashboard.log`). The tracked plist lives at
+`launchd/com.ngittlen.orbvm-dashboard.plist`. To remove it:
+
+```bash
+launchctl bootout gui/$(id -u)/com.ngittlen.orbvm-dashboard
+rm ~/Library/LaunchAgents/com.ngittlen.orbvm-dashboard.plist
+```
+
 What it shows per machine:
 
 - **Status** — `running`, `provisioning` (while `create-vm.sh` is still
@@ -218,12 +236,21 @@ publicly.
   in the admin console allowing your user to its own devices.
 - **Userspace networking fallback.** If a VM has no `/dev/net/tun`, `create-vm.sh`
   brings Tailscale up in userspace mode automatically. SSH and `serve` still work.
-- **VM "has no internet" / can't reach APIs after a restart.** Check
-  `sudo tailscale status` in the VM — if it says `NeedsLogin`, the node was logged
-  out (classic symptom of an **ephemeral** auth key: the node is reaped when the VM
-  goes offline, which also kills MagicDNS so DNS/HTTPS fail). Recover with
-  `./reauth-tailscale.sh [machine ...]` (uses the key in `~/.config/orbvm/authkey`),
-  and switch to a non-ephemeral key so it doesn't recur (see One-time setup).
+- **VM "has no internet" / can't reach APIs.** Almost always DNS, not routing
+  (test with `curl -v https://1.1.1.1` — if that connects but `curl https://example.com`
+  can't resolve, it's DNS). Two causes:
+  - *Logged out.* `sudo tailscale status` says `NeedsLogin` — the node was reaped
+    (classic **ephemeral** auth key symptom: a restart drops it from the tailnet,
+    killing MagicDNS). Recover with `./reauth-tailscale.sh [machine ...]` and switch
+    to a non-ephemeral key (see One-time setup).
+  - *Tailscale broke DNS.* `/etc/resolv.conf` points at `100.100.100.100` but
+    lookups fail, and `tailscale status` warns "failed to fetch the DNS
+    configuration ... exit status 1". Tailscale's DNS takeover is unreliable on
+    OrbStack guests (it can't read OrbStack's read-only resolv.conf symlink).
+    `create-vm.sh` and `reauth-tailscale.sh` now disable it
+    (`tailscale set --accept-dns=false`) and restore OrbStack's resolver, so new
+    and re-authed VMs are immune. To fix one by hand:
+    `sudo tailscale set --accept-dns=false && sudo ln -sf /opt/orbstack-guest/etc/resolv.conf /etc/resolv.conf`.
 - **Claude login.** Each VM is a separate machine, so you log in to Claude once
   per VM on the first `claude` run.
 - **Multiple VMs.** Just run `create-vm.sh` again with a different name; each gets

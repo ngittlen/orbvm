@@ -64,6 +64,13 @@ else
   tailscale up $flags --tun=userspace-networking
 fi
 tailscale set --operator="${VM_OPERATOR}" || true
+# OrbStack guests already have a working resolver (/opt/orbstack-guest/etc/
+# resolv.conf). Tailscale's DNS takeover is unreliable here — on some guests it
+# fails to read OrbStack's read-only resolv.conf symlink ("failed to fetch the
+# DNS configuration ... exit status 1") and leaves a dead MagicDNS file, which
+# breaks all name resolution. Let OrbStack own DNS and restore its resolv.conf.
+tailscale set --accept-dns=false || true
+[ -e /opt/orbstack-guest/etc/resolv.conf ] && ln -sf /opt/orbstack-guest/etc/resolv.conf /etc/resolv.conf
 state="$(tailscale status --json 2>/dev/null | grep -o '"BackendState":[^,]*' | head -1)"
 printf '    %s\n' "${state:-state unknown}"
 EOF

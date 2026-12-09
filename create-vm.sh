@@ -104,6 +104,13 @@ else
 fi
 # Let the default user drive `tailscale serve` without sudo.
 tailscale set --operator="${VM_OPERATOR}" || true
+# OrbStack guests already have a working resolver (/opt/orbstack-guest/etc/
+# resolv.conf). Tailscale's DNS takeover is unreliable here — on some guests it
+# fails to read OrbStack's read-only resolv.conf symlink ("failed to fetch the
+# DNS configuration ... exit status 1") and leaves a dead MagicDNS file, which
+# breaks all name resolution. Let OrbStack own DNS and restore its resolv.conf.
+tailscale set --accept-dns=false || true
+[ -e /opt/orbstack-guest/etc/resolv.conf ] && ln -sf /opt/orbstack-guest/etc/resolv.conf /etc/resolv.conf
 # Record the preview base URL for the tsweb helper.
 printf '%s\n' "${VM_URL_ENV}" > /etc/orbvm-url
 EOF
